@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asfalt Kovač — interni sistem (prototip)</title>
+<style>
+  :root{
+    --ink:#111827; --ink2:#374151; --muted:#6b7280; --faint:#9ca3af;
+    --bg:#f3f4f6; --surface:#ffffff; --line:#e5e7eb; --line2:#d1d5db;
+    --brand:#1a1d23; --accent:#f5a623; --accent-ink:#8a5a00;
+    --blue:#1d4ed8; --blue-bg:#dbeafe;
+    --amber:#b45309; --amber-bg:#fef3c7;
+    --green:#15803d; --green-bg:#dcfce7;
+    --red:#b91c1c; --red-bg:#fee2e2;
+    --gray-bg:#f3f4f6;
+    --radius:10px;
+    --shadow:0 1px 3px rgba(17,24,39,.08), 0 1px 2px rgba(17,24,39,.05);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{font-size:15px;}
+  body{
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.45;
+  }
+  button{font:inherit; cursor:pointer;}
+  input,select,textarea{font:inherit; color:var(--ink);}
+
+  /* ── Topbar ─────────────────────────────── */
+  .topbar{
+    background:var(--brand); color:#fff;
+    padding:10px 20px; display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+    border-bottom:4px solid var(--accent);
+  }
+  .logo{display:flex; align-items:center; gap:10px;}
+  .logo-mark{
+    width:34px; height:34px; border-radius:8px; background:var(--accent);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; color:#1a1d23; font-size:17px; letter-spacing:-1px;
+  }
+  .logo-text b{font-size:16px; letter-spacing:.5px; display:block; line-height:1.1;}
+  .logo-text span{font-size:11.5px; color:#c8cbd2;}
+  .topbar .spacer{flex:1;}
+  .proto-badge{
+    font-size:11px; background:rgba(245,166,35,.15); color:var(--accent);
+    border:1px solid rgba(245,166,35,.5); padding:3px 9px; border-radius:99px; font-weight:600;
+  }
+  .user-box{display:flex; align-items:center; gap:8px; font-size:13px; color:#c8cbd2;}
+  .user-box select{
+    background:#2a2e36; color:#fff; border:1px solid #3d424c; border-radius:7px; padding:5px 8px; font-size:13px;
+  }
+
+  /* ── Nav tabs ───────────────────────────── */
+  .nav{
+    background:var(--surface); border-bottom:1px solid var(--line);
+    display:flex; gap:2px; padding:0 14px; overflow-x:auto;
+  }
+  .nav button{
+    background:none; border:none; padding:12px 15px; font-size:14px; font-weight:600;
+    color:var(--muted); border-bottom:3px solid transparent; white-space:nowrap;
+  }
+  .nav button:hover{color:var(--ink);}
+  .nav button.active{color:var(--ink); border-bottom-color:var(--accent);}
+  .nav button .cnt{
+    background:var(--gray-bg); color:var(--muted); border-radius:99px;
+    font-size:11px; padding:1px 7px; margin-left:5px; font-weight:700;
+  }
+  .nav button.active .cnt{background:var(--amber-bg); color:var(--amber);}
+
+  main{max-width:1180px; margin:0 auto; padding:20px 16px 60px;}
+  .tabpane{display:none;}
+  .tabpane.active{display:block;}
+
+  .pane-head{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px;}
+  .pane-head h2{font-size:19px; font-weight:700;}
+  .pane-head .sub{font-size:13px; color:var(--muted);}
+  .pane-head .spacer{flex:1;}
+
+  /* ── Buttons ────────────────────────────── */
+  .btn{
+    border:1px solid var(--line2); background:var(--surface); color:var(--ink2);
+    padding:7px 13px; border-radius:8px; font-size:13.5px; font-weight:600;
+    display:inline-flex; align-items:center; gap:6px;
+  }
+  .btn:hover{background:var(--gray-bg);}
+  .btn.primary{background:var(--brand); color:#fff; border-color:var(--brand);}
+  .btn.primary:hover{background:#2a2e36;}
+  .btn.accent{background:var(--accent); color:#1a1d23; border-color:var(--accent);}
+  .btn.accent:hover{background:#e09612;}
+  .btn.small{padding:4px 9px; font-size:12px; border-radius:7px;}
+  .btn.ghost{border-color:transparent; background:transparent; color:var(--muted);}
+  .btn.ghost:hover{background:var(--gray-bg); color:var(--ink);}
+  .btn.danger{color:var(--red);}
+
+  /* ── Cards / tables ─────────────────────── */
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow);}
+  table.data{width:100%; border-collapse:collapse; font-size:13.5px;}
+  table.data th{
+    text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.4px;
+    color:var(--muted); font-weight:700; padding:10px 12px; border-bottom:1px solid var(--line);
+    background:#fafafa;
+  }
+  table.data td{padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top;}
+  table.data tr:last-child td{border-bottom:none;}
+  table.data tr:hover td{background:#fafbfc;}
+  .num{text-align:right; font-variant-numeric:tabular-nums;}
+
+  /* ── Badges ─────────────────────────────── */
+  .badge{
+    display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:700;
+    padding:2.5px 9px; border-radius:99px; white-space:nowrap;
+  }
+  .b-gray{background:var(--gray-bg); color:var(--muted);}
+  .b-blue{background:var(--blue-bg); color:var(--blue);}
+  .b-amber{background:var(--amber-bg); color:var(--amber);}
+  .b-green{background:var(--green-bg); color:var(--green);}
+  .b-red{background:var(--red-bg); color:var(--red);}
+  .dot{width:7px;height:7px;border-radius:99px;background:currentColor;display:inline-block;}
+
+  /* ── Plan dela ──────────────────────────── */
+  .week-nav{display:flex; align-items:center; gap:10px;}
+  .week-nav .wk-label{font-weight:700; font-size:14.5px; min-width:210px; text-align:center;}
+  .day-block{margin-bottom:14px;}
+  .day-head{
+    display:flex; align-items:center; gap:10px; padding:9px 14px;
+    background:var(--brand); color:#fff; border-radius:var(--radius) var(--radius) 0 0;
+    font-weight:700; font-size:13.5px; letter-spacing:.3px;
+  }
+  .day-head.today-head{background:#3d3418; box-shadow:inset 0 0 0 1px var(--accent);}
+  .day-head .d-date{color:#c8cbd2; font-weight:500;}
+  .day-head .d-sum{margin-left:auto; font-size:12px; color:var(--accent); font-weight:700;}
+  .wx{font-size:12px; font-weight:600; color:#c8cbd2; background:rgba(255,255,255,.08); padding:2px 9px; border-radius:99px;}
+  .wx.warn{background:rgba(239,68,68,.25); color:#fecaca;}
+  .wx.jobwx{background:var(--gray-bg); color:var(--muted); font-size:11px; padding:1.5px 8px;}
+  .wx.jobwx.warn{background:var(--red-bg); color:var(--red);}
+  .wx-src{font-size:11.5px; color:var(--faint); margin:-6px 0 12px;}
+  .day-jobs{border:1px solid var(--line); border-top:none; border-radius:0 0 var(--radius) var(--radius); background:var(--surface); overflow:hidden;}
+  .job{
+    display:grid; grid-template-columns: 1.2fr 1.2fr 130px 1.6fr auto;
+    gap:10px; padding:10px 14px; border-bottom:1px solid var(--line); align-items:center; font-size:13.5px;
+  }
+  .job:last-child{border-bottom:none;}
+  .job:hover{background:#fafbfc;}
+  .job .j-narocnik{font-weight:700;}
+  .job .j-narocnik .tel{display:block; font-weight:400; font-size:12px; color:var(--muted);}
+  .job .j-lok{color:var(--ink2);}
+  .job .j-opis{color:var(--ink2); font-size:13px;}
+  .job .j-opis .prip{display:block; font-size:11.5px; color:var(--muted);}
+  .job .j-act{display:flex; gap:4px; opacity:.25; transition:opacity .12s;}
+  .job:hover .j-act{opacity:1;}
+  .day-empty{padding:12px 14px; color:var(--faint); font-size:13px; font-style:italic;}
+  .add-row{padding:7px 14px; border-top:1px dashed var(--line);}
+
+  @media (max-width:760px){
+    .job{grid-template-columns:1fr 1fr; }
+    .job .j-act{grid-column:1/-1; opacity:1;}
+  }
+
+  /* ── Ponudbe ────────────────────────────── */
+  .pon-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:14px;}
+  .pon-card{padding:15px 16px; display:flex; flex-direction:column; gap:9px;}
+  .pon-top{display:flex; align-items:flex-start; gap:8px;}
+  .pon-num{font-size:12px; color:var(--muted); font-weight:700; letter-spacing:.3px;}
+  .pon-stranka{font-size:15.5px; font-weight:700; line-height:1.25;}
+  .pon-meta{font-size:12.5px; color:var(--muted);}
+  .pon-val{font-size:15px; font-weight:700; font-variant-numeric:tabular-nums;}
+  .pon-val small{font-size:11.5px; color:var(--muted); font-weight:500;}
+  .pon-actions{display:flex; gap:6px; flex-wrap:wrap; margin-top:2px;}
+  .skrbnik-chip{display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--ink2); font-weight:600;}
+  .avatar{
+    width:22px;height:22px;border-radius:99px; background:var(--brand); color:#fff;
+    display:inline-flex;align-items:center;justify-content:center; font-size:10.5px; font-weight:700;
+  }
+  .warn-nihce{font-size:12px; color:var(--amber); font-weight:600;}
+
+  /* ── Pregled ────────────────────────────── */
+  .tiles{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:18px;}
+  .tile{padding:14px 16px;}
+  .tile .t-label{font-size:12px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.4px;}
+  .tile .t-value{font-size:26px; font-weight:800; margin-top:4px; font-variant-numeric:tabular-nums;}
+  .tile .t-sub{font-size:12.5px; color:var(--muted); margin-top:2px;}
+  .chart-card{padding:16px;}
+  .chart-card h3{font-size:14px; font-weight:700; margin-bottom:2px;}
+  .chart-card .ch-sub{font-size:12px; color:var(--muted); margin-bottom:14px;}
+  .barrow{display:flex; align-items:center; gap:10px; margin-bottom:9px; font-size:12.5px;}
+  .barrow .bl{width:110px; color:var(--ink2); text-align:right; flex:none;}
+  .barrow .btrack{flex:1; height:18px; display:flex; align-items:center;}
+  .barrow .bfill{height:18px; background:#4b5563; border-radius:0 4px 4px 0; min-width:2px; position:relative;}
+  .barrow .bval{margin-left:8px; color:var(--muted); font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap;}
+  .two-col{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  @media (max-width:820px){.two-col{grid-template-columns:1fr;}}
+
+  /* ── Zgodovina ──────────────────────────── */
+  .log-list{padding:6px 0;}
+  .log-item{display:flex; gap:12px; padding:9px 16px; border-bottom:1px solid var(--line); font-size:13px;}
+  .log-item:last-child{border-bottom:none;}
+  .log-ts{color:var(--faint); white-space:nowrap; font-variant-numeric:tabular-nums; width:130px; flex:none;}
+  .log-user{font-weight:700; white-space:nowrap;}
+  .log-text{color:var(--ink2);}
+
+  /* ── Modal ──────────────────────────────── */
+  .modal-back{
+    position:fixed; inset:0; background:rgba(17,24,39,.45); display:none;
+    align-items:flex-start; justify-content:center; padding:5vh 14px; z-index:50; overflow-y:auto;
+  }
+  .modal-back.open{display:flex;}
+  .modal{
+    background:var(--surface); border-radius:14px; width:100%; max-width:640px;
+    box-shadow:0 20px 50px rgba(0,0,0,.25); overflow:hidden;
+  }
+  .modal.wide{max-width:860px;}
+  .modal-head{
+    display:flex; align-items:center; padding:14px 18px; border-bottom:1px solid var(--line);
+  }
+  .modal-head h3{font-size:16px; font-weight:700;}
+  .modal-head .x{margin-left:auto; background:none; border:none; font-size:20px; color:var(--muted); line-height:1;}
+  .modal-body{padding:18px;}
+  .modal-foot{padding:13px 18px; border-top:1px solid var(--line); display:flex; gap:8px; justify-content:flex-end; background:#fafafa;}
+
+  .fgrid{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .fgrid .full{grid-column:1/-1;}
+  .field label{display:block; font-size:12px; font-weight:700; color:var(--ink2); margin-bottom:4px;}
+  .field input,.field select,.field textarea{
+    width:100%; border:1px solid var(--line2); border-radius:8px; padding:8px 10px; font-size:13.5px; background:#fff;
+  }
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid rgba(245,166,35,.45); border-color:var(--accent);}
+  .field .hint{font-size:11.5px; color:var(--muted); margin-top:3px;}
+
+  /* postavke editor */
+  table.postavke{width:100%; border-collapse:collapse; font-size:13px; margin-top:6px;}
+  table.postavke th{font-size:11px; text-transform:uppercase; color:var(--muted); text-align:left; padding:4px 6px;}
+  table.postavke td{padding:3px 4px;}
+  table.postavke input,table.postavke select{width:100%; border:1px solid var(--line2); border-radius:6px; padding:6px 8px; font-size:13px;}
+  table.postavke select{min-width:64px;}
+  table.postavke th.w-kol{width:90px;} table.postavke th.w-eno{width:72px;} table.postavke th.w-cena{width:110px;} table.postavke th.w-zn{width:100px;}
+  table.postavke .num input{text-align:right;}
+  .sums{margin-top:12px; margin-left:auto; width:290px; font-size:13.5px;}
+  .sums .srow{display:flex; justify-content:space-between; padding:4px 0; font-variant-numeric:tabular-nums;}
+  .sums .srow.total{border-top:2px solid var(--ink); font-weight:800; font-size:15px; padding-top:7px; margin-top:3px;}
+
+  .note-banner{
+    background:var(--amber-bg); border:1px solid #f0d48a; color:var(--accent-ink);
+    font-size:12.5px; padding:8px 13px; border-radius:9px; margin-bottom:16px;
+  }
+
+  /* ── PRINT DOCS ─────────────────────────── */
+  #printArea{display:none;}
+  @media print{
+    body.printing .app{display:none !important;}
+    body.printing #printArea{display:block;}
+    body{background:#fff;}
+  }
+  .doc{font-size:12.5px; color:#111; max-width:760px; margin:0 auto; padding:10px;}
+  .doc-head{display:flex; justify-content:space-between; align-items:flex-start; border-bottom:3px solid #1a1d23; padding-bottom:14px;}
+  .doc-logo{display:flex; gap:10px; align-items:center;}
+  .doc-logo .lm{width:42px;height:42px;background:#f5a623;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:#1a1d23;}
+  .doc-logo .lt b{font-size:19px; display:block; letter-spacing:.5px;}
+  .doc-logo .lt span{font-size:11px; color:#555;}
+  .doc-firm{font-size:11px; text-align:right; color:#333; line-height:1.5;}
+  .doc h1{font-size:21px; margin:22px 0 2px; letter-spacing:.5px;}
+  .doc .doc-meta{font-size:12px; color:#444; margin-bottom:18px;}
+  .doc .kupec{margin:14px 0 20px; line-height:1.5;}
+  .doc .kupec .k-label{font-size:10.5px; text-transform:uppercase; letter-spacing:.6px; color:#777; font-weight:700;}
+  .doc .kupec .k-name{font-weight:700; font-size:14px;}
+  .doc table.dt{width:100%; border-collapse:collapse; margin-top:8px;}
+  .doc table.dt th{border-bottom:2px solid #1a1d23; text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:.4px; padding:6px 8px;}
+  .doc table.dt td{border-bottom:1px solid #ddd; padding:7px 8px; vertical-align:top;}
+  .doc .dsums{width:300px; margin-left:auto; margin-top:12px;}
+  .doc .dsums .srow{display:flex; justify-content:space-between; padding:3.5px 0;}
+  .doc .dsums .total{border-top:2px solid #1a1d23; font-weight:800; font-size:15px; padding-top:6px; margin-top:3px;}
+  .doc .clause{margin-top:16px; font-size:11.5px; color:#333; background:#f6f6f6; padding:9px 12px; border-radius:6px;}
+  .doc .doc-notes{margin-top:14px; font-size:12px;}
+  .doc .sig{display:flex; justify-content:space-between; margin-top:52px;}
+  .doc .sig .sline{width:220px; border-top:1px solid #555; padding-top:5px; font-size:11.5px; text-align:center; color:#444;}
+  .doc .doc-foot{margin-top:38px; border-top:1px solid #ccc; padding-top:8px; font-size:10px; color:#777; text-align:center;}
+  .doc table.plant{width:100%; border-collapse:collapse; margin-top:14px; font-size:12px;}
+  .doc table.plant th{border-bottom:2px solid #1a1d23; text-align:left; padding:6px 8px; font-size:10.5px; text-transform:uppercase;}
+  .doc table.plant td{border-bottom:1px solid #ddd; padding:6px 8px;}
+  .doc table.plant td.dayc{font-weight:700; white-space:nowrap;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-mark">AK</div>
+      <div class="logo-text"><b>ASFALT KOVAČ d.o.o.</b><span>interni sistem za vodenje del</span></div>
+    </div>
+    <span class="proto-badge">PROTOTIP</span>
+    <div class="spacer"></div>
+    <div class="user-box">
+      <span>Prijavljen/a:</span>
+      <select id="userSel" onchange="switchUser(this.value)"></select>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <button data-tab="plan" class="active" onclick="showTab('plan')">📅 Plan dela</button>
+    <button data-tab="narocila" onclick="showTab('narocila')">📋 Naročila <span class="cnt" id="cntNarocila"></span></button>
+    <button data-tab="ponudbe" onclick="showTab('ponudbe')">📄 Ponudbe <span class="cnt" id="cntPonudbe"></span></button>
+    <button data-tab="ogledi" onclick="showTab('ogledi')">🔍 Ogledi <span class="cnt" id="cntOgledi"></span></button>
+    <button data-tab="pregled" onclick="showTab('pregled')">📊 Pregled</button>
+    <button data-tab="zgodovina" onclick="showTab('zgodovina')">🕓 Zgodovina</button>
+  </nav>
+
+  <main>
+    <div class="note-banner">
+      <b>Prototip za predstavitev:</b> podatki so demo (iz vašega Excela) in se ob osvežitvi strani ponastavijo.
+      Končna različica bo imela skupno bazo, prijavo uporabnikov in samodejno shranjevanje.
+    </div>
+
+    <!-- PLAN DELA -->
+    <section id="tab-plan" class="tabpane active">
+      <div class="pane-head">
+        <h2>Plan dela</h2>
+        <div class="week-nav">
+          <button class="btn small" onclick="moveWeek(-1)">‹ prejšnji</button>
+          <span class="wk-label" id="wkLabel"></span>
+          <button class="btn small" onclick="moveWeek(1)">naslednji ›</button>
+          <button class="btn small ghost" onclick="moveWeek(0)">danes</button>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn" onclick="printPlan()">🖨️ Natisni plan</button>
+        <button class="btn accent" onclick="openJobModal()">+ Dodaj delo</button>
+      </div>
+      <div class="wx-src" id="wxSrc"></div>
+      <div id="planDays"></div>
+    </section>
+
+    <!-- OGLEDI -->
+    <section id="tab-ogledi" class="tabpane">
+      <div class="pane-head">
+        <h2>Ogledi terena</h2>
+        <span class="sub">brezplačni ogledi z merjenjem — iz ogleda z enim klikom v ponudbo</span>
+        <div class="spacer"></div>
+        <button class="btn accent" onclick="openOgledModal()">+ Nov ogled</button>
+      </div>
+      <div class="card" style="overflow-x:auto">
+        <table class="data" id="oglediTable"></table>
+      </div>
+    </section>
+
+    <!-- NAROČILA -->
+    <section id="tab-narocila" class="tabpane">
+      <div class="pane-head">
+        <h2>Naročila — čakalna vrsta</h2>
+        <span class="sub">potrjena dela, ki čakajo na uvrstitev v plan</span>
+        <div class="spacer"></div>
+        <button class="btn accent" onclick="openNarociloModal()">+ Novo naročilo</button>
+      </div>
+      <div class="card" style="overflow-x:auto">
+        <table class="data" id="narocilaTable"></table>
+      </div>
+    </section>
+
+    <!-- PONUDBE -->
+    <section id="tab-ponudbe" class="tabpane">
+      <div class="pane-head">
+        <h2>Povpraševanja in ponudbe</h2>
+        <span class="sub">vsako povpraševanje prevzame en komercialist — nič več podvojenih ponudb</span>
+        <div class="spacer"></div>
+        <button class="btn accent" onclick="openPonudbaModal()">+ Nova ponudba</button>
+      </div>
+      <div class="pon-grid" id="ponGrid"></div>
+    </section>
+
+    <!-- PREGLED -->
+    <section id="tab-pregled" class="tabpane">
+      <div class="pane-head">
+        <h2>Pregled</h2>
+        <span class="sub">hiter pogled za vodstvo</span>
+      </div>
+      <div class="tiles" id="tiles"></div>
+      <div class="two-col">
+        <div class="card chart-card">
+          <h3>Planirani m² po dnevih</h3>
+          <div class="ch-sub" id="chartWeekSub"></div>
+          <div id="chartM2"></div>
+        </div>
+        <div class="card chart-card">
+          <h3>Ponudbe po statusu</h3>
+          <div class="ch-sub">vse ponudbe v sistemu</div>
+          <div id="chartPon"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZGODOVINA -->
+    <section id="tab-zgodovina" class="tabpane">
+      <div class="pane-head">
+        <h2>Zgodovina sprememb</h2>
+        <span class="sub">vsaka sprememba je zabeležena — vidi se, kdo je kaj naredil in kdaj</span>
+      </div>
+      <div class="card log-list" id="logList"></div>
+    </section>
+  </main>
+</div>
+
+<!-- Modal -->
+<div class="modal-back" id="modalBack" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalBox">
+    <div class="modal-head"><h3 id="modalTitle"></h3><button class="x" onclick="closeModal()">×</button></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<div id="printArea"></div>
+<script>
+/* ═══════════════ PODATKI (demo — iz vašega Excela) ═══════════════ */
+const FIRMA = {
+  naziv:'ASFALT KOVAČ d.o.o.', naslov:'Planina pri Sevnici 47 A', posta:'3225 Planina pri Sevnici',
+  tel:'+386 3 7491 030', mob:'+386 31 652 437', email:'ponudbe@asfaltkovac.si',
+  ddv:'SI 12345678 (vzorec)', trr:'SI56 XXXX XXXX XXXX XXX (vzorec)', dejavnost:'Proizvodnja in vgradnja asfaltnih zmesi'
+};
+const USERS = [
+  {id:'anita', name:'Anita'}, {id:'marko', name:'Marko'}, {id:'petra', name:'Petra'}, {id:'dir', name:'Direktorica'}
+];
+const EKIPE = ['SAMIR','MUHAREM','EKIPA 3'];
+const ZMESI = ['AC8SURF B50/70 A4','AC8SURF B50/70 A5','AC11SURF B50/70 A4','AC16SURF B50/70 A4','AC16SURF B50/70 A3','AC22BASE B50/70 A3'];
+const DDV_MODES = {
+  '22' : {rate:0.22,  label:'DDV 22 %', doc:''},
+  '95' : {rate:0.095, label:'DDV 9,5 % — stanovanjski objekti', doc:'DDV obračunan po znižani stopnji 9,5 % v skladu s 41. členom ZDDV-1 (stanovanjski objekti).'},
+  '76a': {rate:0,     label:'brez DDV — 76.a člen (obrnjena davčna obveznost)', doc:'DDV ni obračunan. Obrnjena davčna obveznost po 76.a členu ZDDV-1 — DDV obračuna naročnik.'}
+};
+const DNEVI = ['nedelja','ponedeljek','torek','sreda','četrtek','petek','sobota'];
+
+let currentUser = USERS[0];
+let weekOffset = 0;
+let seq = {plan:100, nar:100, pon:41, log:0};
+
+/* datumi relativno na danes, da je demo vedno "živ" */
+function mondayOf(offsetWeeks){
+  const d = new Date(); d.setHours(0,0,0,0);
+  const day = (d.getDay()+6)%7;            // pon=0
+  d.setDate(d.getDate()-day+offsetWeeks*7);
+  return d;
+}
+function iso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function fromIso(s){ const [y,m,dd]=s.split('-').map(Number); return new Date(y,m-1,dd); }
+function fmtD(s){ const d=fromIso(s); return d.getDate()+'. '+(d.getMonth()+1)+'. '+d.getFullYear(); }
+function fmtDshort(s){ const d=fromIso(s); return d.getDate()+'. '+(d.getMonth()+1)+'.'; }
+function dayName(s){ return DNEVI[fromIso(s).getDay()]; }
+function fmtEUR(n){ return n.toLocaleString('sl-SI',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'; }
+function fmtTs(d){ return d.getDate()+'. '+(d.getMonth()+1)+'. '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function esc(s){ return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+const MON = mondayOf(0);
+const D = n => iso(addDays(MON,n));   // dan v tekočem tednu
+
+/* ── plan dela (kot vaš list PLAN DELA) ── */
+let plan = [
+  {id:1, datum:D(0), narocnik:'KOSTAK d.d.', telefon:'DOBNIK', lokacija:'ŠENTJERNEJ', priprava:'', ekipa:'SAMIR',  m2:4000, opis:'4000 m² 16/6 (cesta šir. 3–3,5)'},
+  {id:2, datum:D(0), narocnik:'ŠLIBAR', telefon:'', lokacija:'NOVI MAROF', priprava:'', ekipa:'MUHAREM', m2:1500, opis:'1500 m² 16/6'},
+  {id:3, datum:D(1), narocnik:'TGH d.o.o.', telefon:'', lokacija:'ZD ČRNOMELJ', priprava:'', ekipa:'SAMIR', m2:1355, opis:'1355 m² 11/4 A3 — POBRIZG v ponedeljek!'},
+  {id:4, datum:D(1), narocnik:'ŠLIBAR', telefon:'', lokacija:'NOVI MAROF', priprava:'', ekipa:'MUHAREM', m2:1500, opis:'1500 m² 16/6'},
+  {id:5, datum:D(2), narocnik:'Povše Jernej', telefon:'051 612 752', lokacija:'DOLENJI BOŠTANJ 44b', priprava:'', ekipa:'MUHAREM', m2:840, opis:'840 m² 8/3 — pobrizg + izravnave'},
+  {id:6, datum:D(2), narocnik:'KGG d.o.o.', telefon:'', lokacija:'KLENOVIK', priprava:'METOD', ekipa:'SAMIR', m2:30, opis:'30 m² flikarija'},
+  {id:7, datum:D(3), narocnik:'GIC GRADNJE d.o.o.', telefon:'', lokacija:'KAMNIŠKA BISTRICA', priprava:'', ekipa:'SAMIR', m2:160, opis:'160 m² 16S/8'},
+  {id:8, datum:D(3), narocnik:'TOMGRAD d.o.o.', telefon:'', lokacija:'PLANINSKA VAS', priprava:'', ekipa:'MUHAREM', m2:300, opis:'300 m² 16S/8'},
+  {id:9, datum:D(4), narocnik:'AGM PUNGERČAR', telefon:'', lokacija:'KAMNOLOM TRŽIŠČE', priprava:'VBG', ekipa:'SAMIR', m2:600, opis:'600 m² 11/4 A2 + POBRIZG'},
+  {id:10,datum:D(5), narocnik:'Aljaž Rak', telefon:'', lokacija:'BOŠTANJ 18a', priprava:'', ekipa:'MUHAREM', m2:180, opis:'180 m² 8/6'}
+];
+
+/* ── naročila (kot vaš list "naročila") ── */
+let narocila = [
+  {id:1, narocnik:'Ivan Mastnak', naslov:'Lokarje 10, 3230 Šentjur', telefon:'041 715 041', zmes:'AC16SURF B50/70 A4', deb:7, m2:820, opombe:'DVORIŠČE — izvedba julij 2026', status:'caka'},
+  {id:2, narocnik:'Srečko Leskovšek', naslov:'Babna gora 23b, Sveti Štefan', telefon:'041 480 604', zmes:'AC22BASE B50/70 A3', deb:5, m2:205, opombe:'pripravljeno, ni prevzeto', status:'caka'},
+  {id:3, narocnik:'Srečko Leskovšek', naslov:'Babna gora 23b, Sveti Štefan', telefon:'041 480 604', zmes:'AC8SURF B50/70 A4', deb:3, m2:205, opombe:'želja: prva polovica julija', status:'caka'},
+  {id:4, narocnik:'Emil Širić', naslov:'Ulica Dušana Kvedra 12, Celje', telefon:'070 829 313', zmes:'AC8SURF B50/70 A5', deb:3, m2:150, opombe:'POBRIZG, groba 2025 — mora plačati vnaprej', status:'caka'},
+  {id:5, narocnik:'Marjan Hudina, s.p.', naslov:'cesta Trebče', telefon:'041 646 925', zmes:'AC16SURF B50/70 A4', deb:6, m2:200, opombe:'priključek na državno cesto!', status:'caka'},
+  {id:6, narocnik:'Renata Gazvoda', naslov:'Bučka 13a', telefon:'051 641 809', zmes:'AC8SURF B50/70 A4', deb:6, m2:340, opombe:'', status:'caka'},
+  {id:7, narocnik:'Gregor Pirš', naslov:'Trebež 17, Artiče', telefon:'040 161 869', zmes:'AC8SURF B50/70 A5', deb:6, m2:480, opombe:'priprava AK (Babič ali Kužner)?', status:'caka'}
+];
+
+/* ── ponudbe ── */
+let ponudbe = [
+  {id:1, st:'P-2026-038', datum:iso(addDays(MON,-9)), status:'potrjena', skrbnik:'Anita', ddv:'22',
+   stranka:{naziv:'Ivan Mastnak', naslov:'Lokarje 10, 3230 Šentjur', email:'', tel:'041 715 041'},
+   rok:'julij 2026', veljavnost:30, opombe:'Plačilo: 50 % avans, 50 % po izvedbi.',
+   postavke:[
+     {opis:'Asfaltiranje dvorišča — AC16SURF B50/70 A4, deb. 7 cm', kolicina:820, enota:'m²', cena:13.90},
+     {opis:'Pobrizg z bitumensko emulzijo', kolicina:820, enota:'m²', cena:0.80},
+     {opis:'Priprava terena z izravnavo in valjanjem', kolicina:1, enota:'kpl', cena:850.00}
+   ]},
+  {id:2, st:'P-2026-039', datum:iso(addDays(MON,-5)), status:'poslana', skrbnik:'Marko', ddv:'22',
+   stranka:{naziv:'Emil Širić', naslov:'Ulica Dušana Kvedra 12, Celje', email:'', tel:'070 829 313'},
+   rok:'avgust 2026', veljavnost:30, opombe:'Plačilo pred izvedbo (avans 100 %).',
+   postavke:[
+     {opis:'Fini asfalt — AC8SURF B50/70 A5, deb. 3 cm', kolicina:150, enota:'m²', cena:9.80},
+     {opis:'Pobrizg z bitumensko emulzijo', kolicina:150, enota:'m²', cena:0.80}
+   ]},
+  {id:3, st:'P-2026-040', datum:iso(addDays(MON,-1)), status:'novo', skrbnik:null, ddv:'76a',
+   stranka:{naziv:'Občina Sevnica', naslov:'Glavni trg 19a, 8290 Sevnica', email:'obcina.sevnica@siol.net', tel:'07 816 12 00'},
+   rok:'po dogovoru', veljavnost:60, opombe:'Povpraševanje prejeto po e-pošti: preplastitev JP 594101.',
+   postavke:[
+     {opis:'Preplastitev JP 594101 — AC11SURF B50/70 A4, deb. 4 cm', kolicina:1088, enota:'m²', cena:11.50},
+     {opis:'Pobrizg z bitumensko emulzijo', kolicina:1088, enota:'m²', cena:0.80}
+   ]},
+  {id:4, st:'P-2026-041', datum:D(0), status:'prevzeto', skrbnik:'Petra', ddv:'76a',
+   stranka:{naziv:'KOSTAK d.d.', naslov:'Leskovška cesta 2a, 8270 Krško', email:'info@kostak.si', tel:'07 481 72 00'},
+   rok:'september 2026', veljavnost:45, opombe:'',
+   postavke:[
+     {opis:'Asfaltiranje ceste Stolovnik — AC22BASE B50/70 A3, deb. 8 cm', kolicina:3500, enota:'m²', cena:12.20}
+   ]}
+];
+
+/* ── ogledi terena ── */
+let ogledi = [
+  {id:1, datum:D(-3), ura:'16:00', stranka:'Gregor Pirš', telefon:'040 161 869', lokacija:'Trebež 17, Artiče', komercialist:'Anita', status:'opravljen', opombe:'izmerjeno 480 m², potrebna priprava (Babič ali Kužner?)'},
+  {id:2, datum:D(4), ura:'09:00', stranka:'Peter Novak', telefon:'041 555 123', lokacija:'Šmarje pri Jelšah', komercialist:'Marko', status:'dogovorjen', opombe:'dvorišče + dovoz, cca 300 m²'},
+  {id:3, datum:D(7), ura:'14:30', stranka:'Občina Sevnica', telefon:'07 816 12 00', lokacija:'JP 594101, Gorenje Kamenje', komercialist:'Petra', status:'dogovorjen', opombe:'ogled s predstavnikom občine — vzeti merilno kolo'}
+];
+seq.ogl = 100;
+
+let logs = [];
+function now(minusMin){ const d=new Date(); if(minusMin) d.setMinutes(d.getMinutes()-minusMin); return d; }
+function addLog(text, user, tsMinus){
+  logs.unshift({ts:now(tsMinus||0), user:(user||currentUser.name), text});
+  renderLog(); renderCounts();
+}
+/* nekaj demo zgodovine */
+logs = [
+  {ts:now(2600), user:'Petra',  text:'prevzela povpraševanje P-2026-041 (KOSTAK d.d.)'},
+  {ts:now(2400), user:'Anita',  text:'prestavila delo "Povše Jernej — Dolenji Boštanj" iz torka na sredo (dež)'},
+  {ts:now(1500), user:'Marko',  text:'poslal ponudbo P-2026-039 (Emil Širić)'},
+  {ts:now(300),  user:'Anita',  text:'označila ponudbo P-2026-038 (Ivan Mastnak) kot POTRJENO'}
+];
+
+/* ═══════════════ SPLOŠNO ═══════════════ */
+function switchUser(id){
+  currentUser = USERS.find(u=>u.id===id);
+  addLog('prijava v sistem');
+}
+function showTab(id){
+  document.querySelectorAll('.tabpane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  document.querySelector('.nav button[data-tab="'+id+'"]').classList.add('active');
+  renderAll();
+}
+function renderCounts(){
+  document.getElementById('cntNarocila').textContent = narocila.filter(n=>n.status==='caka').length;
+  document.getElementById('cntPonudbe').textContent = ponudbe.filter(p=>['novo','prevzeto','poslana'].includes(p.status)).length;
+  document.getElementById('cntOgledi').textContent = ogledi.filter(o=>o.status==='dogovorjen').length;
+}
+function renderAll(){
+  renderCounts(); renderPlan(); renderNarocila(); renderPonudbe(); renderOgledi(); renderPregled(); renderLog();
+}
+
+/* ═══════════════ VREME PO LOKACIJAH DEL (Open-Meteo — demo; v pravi verziji ARSO) ═══════════════ */
+const HQ = {lat:46.11, lon:15.41, name:'Planina pri Sevnici (sedež)'};
+const GEO = {};   // 'LOKACIJA' -> {lat,lon,name} | 'fail'
+const WXL = {};   // 'lat,lon' -> { 'YYYY-MM-DD' -> {code,tmax,prob,sum} }
+function wxIcon(c){
+  if(c<=1) return '☀️'; if(c<=3) return '⛅'; if(c<=48) return '🌫️';
+  if(c<=67) return '🌧️'; if(c<=77) return '❄️'; if(c<=82) return '🌦️'; return '⛈️';
+}
+function coordKey(g){ return g.lat.toFixed(2)+','+g.lon.toFixed(2); }
+/* poišči koordinate kraja — poskusi celo ime, potem posamezne besede (npr. "ZD ČRNOMELJ" → "ČRNOMELJ") */
+async function geocode(loc){
+  if(GEO[loc]!==undefined) return GEO[loc];
+  const clean = loc.replace(/\d+[a-zčšž]?/gi, m=>/\d/.test(m)?'':m).replace(/[,.\-]/g,' ').replace(/\s+/g,' ').trim();
+  const words = clean.split(' ').filter(w=>w.length>2);
+  const tries = [clean];
+  if(words.length>1){ tries.push(words.slice(-2).join(' '), words[words.length-1], words[0]); }
+  for(const t of tries){
+    if(!t) continue;
+    try{
+      const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(t)+'&count=1&language=sl');
+      const j = await r.json();
+      if(j && j.results && j.results.length){
+        const g = j.results[0];
+        GEO[loc] = {lat:g.latitude, lon:g.longitude, name:g.name+(g.country_code && g.country_code!=='SI'?' ('+g.country_code+')':'')};
+        return GEO[loc];
+      }
+    }catch(e){ GEO[loc]='fail'; return 'fail'; }
+  }
+  GEO[loc]='fail'; return 'fail';
+}
+async function fetchWx(g, startIso, endIso){
+  const key = coordKey(g);
+  WXL[key] = WXL[key] || {};
+  if(WXL[key]['ok_'+startIso]) return;
+  try{
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude='+g.lat+'&longitude='+g.lon
+      + '&daily=weather_code,temperature_2m_max,precipitation_probability_max,precipitation_sum'
+      + '&timezone=Europe%2FLjubljana&start_date='+startIso+'&end_date='+endIso;
+    const r = await fetch(url);
+    const j = await r.json();
+    if(j && j.daily && j.daily.time){
+      j.daily.time.forEach((d,i)=>{
+        WXL[key][d] = {code:j.daily.weather_code[i], tmax:j.daily.temperature_2m_max[i],
+                       prob:j.daily.precipitation_probability_max[i], sum:j.daily.precipitation_sum[i]};
+      });
+      WXL[key]['ok_'+startIso] = true;
+    }
+  }catch(e){ /* brez povezave */ }
+}
+let wxLoading = false;
+async function loadWeather(){
+  if(wxLoading) return; wxLoading = true;
+  const mon = mondayOf(weekOffset);
+  const startIso = iso(mon), endIso = iso(addDays(mon,6));
+  const week = [...Array(7)].map((_,i)=>iso(addDays(mon,i)));
+  const locs = [...new Set(plan.filter(j=>week.includes(j.datum) && j.lokacija).map(j=>j.lokacija))];
+  try{
+    await Promise.all(locs.map(l=>geocode(l)));
+    const geos = [HQ, ...locs.map(l=>GEO[l]).filter(g=>g && g!=='fail')];
+    const uniq = {}; geos.forEach(g=>uniq[coordKey(g)]=g);
+    await Promise.all(Object.values(uniq).map(g=>fetchWx(g, startIso, endIso)));
+    const hqOk = WXL[coordKey(HQ)] && WXL[coordKey(HQ)]['ok_'+startIso];
+    document.getElementById('wxSrc').textContent = hqOk
+      ? 'Vremenska napoved po lokacijah del (demo: Open-Meteo, v končni verziji ARSO). Rdeče = verjeten dež, preveri plan! Lokacij, ki jih ni mogoče najti, ne označujemo.'
+      : 'Vremenska napoved trenutno ni dosegljiva (ni povezave) — v končni verziji: ARSO / Open-Meteo po lokacijah del.';
+  }catch(e){
+    document.getElementById('wxSrc').textContent = 'Vremenska napoved trenutno ni dosegljiva (ni povezave) — v končni verziji: ARSO / Open-Meteo po lokacijah del.';
+  }
+  wxLoading = false;
+  renderPlan();
+}
+function wxFor(loc, dIso){
+  const g = loc ? GEO[loc] : null;
+  if(!g || g==='fail') return null;
+  const w = WXL[coordKey(g)] && WXL[coordKey(g)][dIso];
+  return w ? {...w, name:g.name} : null;
+}
+function wxIsWarn(w){ return (w.prob!=null && w.prob>=50) || (w.sum!=null && w.sum>=3); }
+/* mini značka ob posameznem delu */
+function wxChipJob(loc, dIso){
+  const w = wxFor(loc, dIso); if(!w) return '';
+  const warn = wxIsWarn(w);
+  return '<span class="wx jobwx'+(warn?' warn':'')+'" title="'+esc(w.name)+': najv. '+Math.round(w.tmax)+'°C, padavine '+(w.prob??'?')+' %">'
+    + wxIcon(w.code)+' '+Math.round(w.tmax)+'° · '+(w.prob??'–')+' %'+(warn?' dež!':'')+'</span>';
+}
+/* značka v glavi dneva = najslabša napoved med lokacijami tistega dne (ali sedež, če ni del) */
+function wxChipDay(dIso, jobs){
+  let worst = null;
+  jobs.forEach(j=>{
+    const w = wxFor(j.lokacija, dIso);
+    if(w && (!worst || (w.prob||0) > (worst.prob||0))) worst = w;
+  });
+  if(!worst){
+    const hq = WXL[coordKey(HQ)] && WXL[coordKey(HQ)][dIso];
+    if(hq) worst = {...hq, name:HQ.name};
+  }
+  if(!worst) return '';
+  const warn = wxIsWarn(worst);
+  return '<span class="wx'+(warn?' warn':'')+'" title="'+esc(worst.name)+(jobs.length?' (najslabša napoved med lokacijami dneva)':'')+'">'
+    + wxIcon(worst.code)+' '+Math.round(worst.tmax)+'° · '+(worst.prob??'–')+' %'+(warn?' ⚠️ dež':'')+'</span>';
+}
+
+/* ═══════════════ MODAL ═══════════════ */
+function openModal(title, bodyHtml, footHtml, wide){
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = bodyHtml;
+  document.getElementById('modalFoot').innerHTML = footHtml;
+  document.getElementById('modalBox').classList.toggle('wide', !!wide);
+  document.getElementById('modalBack').classList.add('open');
+}
+function closeModal(){ document.getElementById('modalBack').classList.remove('open'); }
+
+/* ═══════════════ PLAN DELA ═══════════════ */
+function moveWeek(dir){ weekOffset = dir===0 ? 0 : weekOffset+dir; renderPlan(); loadWeather(); }
+function ekipaBadge(e){
+  if(!e) return '<span class="badge b-gray">— ekipa?</span>';
+  const cls = e==='SAMIR' ? 'b-amber' : (e==='MUHAREM' ? 'b-blue' : 'b-gray');
+  return '<span class="badge '+cls+'"><span class="dot"></span>'+esc(e)+'</span>';
+}
+function renderPlan(){
+  const mon = mondayOf(weekOffset);
+  const sun = addDays(mon,6);
+  document.getElementById('wkLabel').textContent =
+    mon.getDate()+'. '+(mon.getMonth()+1)+'. – '+sun.getDate()+'. '+(sun.getMonth()+1)+'. '+sun.getFullYear();
+  const todayIso = iso(new Date());
+  let html = '';
+  for(let i=0;i<7;i++){
+    const dIso = iso(addDays(mon,i));
+    const jobs = plan.filter(j=>j.datum===dIso);
+    if(i===6 && jobs.length===0) continue; // nedeljo skrij, če je prazna
+    const sum = jobs.reduce((a,j)=>a+(j.m2||0),0);
+    html += '<div class="day-block">'
+      + '<div class="day-head'+(dIso===todayIso?' today-head':'')+'">'
+      + DNEVI[addDays(mon,i).getDay()].toUpperCase()
+      + ' <span class="d-date">'+fmtDshort(dIso)+'</span>'
+      + (dIso===todayIso?' <span class="badge b-amber">danes</span>':'')
+      + ' ' + wxChipDay(dIso, jobs)
+      + (sum?'<span class="d-sum">Σ '+sum.toLocaleString('sl-SI')+' m²</span>':'')
+      + '</div><div class="day-jobs">';
+    if(jobs.length===0){
+      html += '<div class="day-empty">ni planiranih del</div>';
+    } else {
+      jobs.forEach(j=>{
+        html += '<div class="job">'
+          + '<div class="j-narocnik">'+esc(j.narocnik)+(j.telefon?'<span class="tel">📞 '+esc(j.telefon)+'</span>':'')+'</div>'
+          + '<div class="j-lok">📍 '+esc(j.lokacija)+'<br>'+wxChipJob(j.lokacija, dIso)+'</div>'
+          + '<div>'+ekipaBadge(j.ekipa)+'</div>'
+          + '<div class="j-opis">'+esc(j.opis)+(j.priprava?'<span class="prip">priprava: '+esc(j.priprava)+'</span>':'')+'</div>'
+          + '<div class="j-act">'
+          + '<button class="btn small ghost" title="Uredi / prestavi" onclick="openJobModal('+j.id+')">✏️</button>'
+          + '<button class="btn small ghost danger" title="Izbriši" onclick="delJob('+j.id+')">🗑</button>'
+          + '</div></div>';
+      });
+    }
+    html += '<div class="add-row"><button class="btn small ghost" onclick="openJobModal(null,\''+dIso+'\')">+ dodaj delo na ta dan</button></div>';
+    html += '</div></div>';
+  }
+  document.getElementById('planDays').innerHTML = html;
+}
+function openJobModal(id, presetDate){
+  const j = id ? plan.find(x=>x.id===id) : {datum:presetDate||iso(new Date()), narocnik:'', telefon:'', lokacija:'', priprava:'', ekipa:'', m2:'', opis:''};
+  const body = `
+    <div class="fgrid">
+      <div class="field"><label>Datum izvedbe</label><input type="date" id="f_datum" value="${j.datum}"></div>
+      <div class="field"><label>Ekipa</label><select id="f_ekipa"><option value="">— izberi —</option>${EKIPE.map(e=>`<option ${j.ekipa===e?'selected':''}>${e}</option>`).join('')}</select></div>
+      <div class="field"><label>Naročnik</label><input id="f_narocnik" value="${esc(j.narocnik)}" placeholder="npr. KOSTAK d.d."></div>
+      <div class="field"><label>Telefon / kontakt</label><input id="f_telefon" value="${esc(j.telefon)}"></div>
+      <div class="field full"><label>Lokacija asfaltiranja</label><input id="f_lokacija" value="${esc(j.lokacija)}"></div>
+      <div class="field"><label>Izvajalec priprave</label><input id="f_priprava" value="${esc(j.priprava)}" placeholder="npr. VBG, METOD…"></div>
+      <div class="field"><label>Površina (m²)</label><input type="number" id="f_m2" value="${j.m2}"></div>
+      <div class="field full"><label>Opis</label><input id="f_opis" value="${esc(j.opis)}" placeholder="npr. 1500 m² 16/6 + pobrizg"></div>
+    </div>`;
+  const foot = `<button class="btn" onclick="closeModal()">Prekliči</button>
+    <button class="btn primary" onclick="saveJob(${id||'null'})">${id?'Shrani spremembe':'Dodaj v plan'}</button>`;
+  openModal(id?'Uredi / prestavi delo':'Novo delo v planu', body, foot);
+}
+function saveJob(id){
+  const v = f => document.getElementById('f_'+f).value.trim();
+  const data = {datum:v('datum'), narocnik:v('narocnik'), telefon:v('telefon'), lokacija:v('lokacija'),
+    priprava:v('priprava'), ekipa:v('ekipa'), m2:Number(v('m2'))||0, opis:v('opis')};
+  if(!data.narocnik || !data.datum){ alert('Vpiši vsaj naročnika in datum.'); return; }
+  if(id){
+    const j = plan.find(x=>x.id===id);
+    const staraD = j.datum; Object.assign(j, data);
+    addLog(staraD!==data.datum
+      ? 'prestavil/a delo "'+data.narocnik+' — '+data.lokacija+'" na '+dayName(data.datum)+' '+fmtDshort(data.datum)
+      : 'uredil/a delo "'+data.narocnik+' — '+data.lokacija+'"');
+  } else {
+    data.id = ++seq.plan; plan.push(data);
+    addLog('dodal/a delo "'+data.narocnik+' — '+data.lokacija+'" na '+dayName(data.datum)+' '+fmtDshort(data.datum));
+  }
+  closeModal(); renderAll(); loadWeather();
+}
+function delJob(id){
+  const j = plan.find(x=>x.id===id);
+  plan = plan.filter(x=>x.id!==id);
+  addLog('izbrisal/a delo "'+j.narocnik+' — '+j.lokacija+'" ('+dayName(j.datum)+' '+fmtDshort(j.datum)+')');
+  renderAll();
+}
+function printPlan(){
+  const mon = mondayOf(weekOffset); const sun = addDays(mon,6);
+  let rows='';
+  for(let i=0;i<7;i++){
+    const dIso = iso(addDays(mon,i));
+    const jobs = plan.filter(j=>j.datum===dIso);
+    jobs.forEach((j,k)=>{
+      rows += '<tr>'+(k===0?'<td class="dayc" rowspan="'+jobs.length+'">'+DNEVI[fromIso(dIso).getDay()].toUpperCase()+'<br><small>'+fmtDshort(dIso)+'</small></td>':'')
+        + '<td><b>'+esc(j.narocnik)+'</b>'+(j.telefon?'<br><small>'+esc(j.telefon)+'</small>':'')+'</td>'
+        + '<td>'+esc(j.lokacija)+'</td><td>'+esc(j.ekipa||'—')+'</td>'
+        + '<td>'+esc(j.opis)+(j.priprava?'<br><small>priprava: '+esc(j.priprava)+'</small>':'')+'</td></tr>';
+    });
+  }
+  printDoc(`<div class="doc">${docHead()}
+    <h1>PLAN DELA</h1>
+    <div class="doc-meta">teden ${mon.getDate()}. ${mon.getMonth()+1}. – ${sun.getDate()}. ${sun.getMonth()+1}. ${sun.getFullYear()} · natisnjeno: ${fmtTs(new Date())} · pripravil/a: ${currentUser.name}</div>
+    <table class="plant"><tr><th>Dan</th><th>Naročnik</th><th>Lokacija</th><th>Ekipa</th><th>Opis</th></tr>${rows||'<tr><td colspan="5">Ni planiranih del.</td></tr>'}</table>
+    <div class="doc-foot">${FIRMA.naziv} · ${FIRMA.naslov}, ${FIRMA.posta} · ${FIRMA.tel} · ${FIRMA.email}</div>
+  </div>`);
+  addLog('natisnil/a plan dela za teden '+mon.getDate()+'. '+(mon.getMonth()+1)+'.');
+}
+function docHead(){
+  return `<div class="doc-head">
+    <div class="doc-logo"><div class="lm">AK</div><div class="lt"><b>ASFALT KOVAČ d.o.o.</b><span>${FIRMA.dejavnost}</span></div></div>
+    <div class="doc-firm">${FIRMA.naslov}<br>${FIRMA.posta}<br>T: ${FIRMA.tel} · M: ${FIRMA.mob}<br>${FIRMA.email}<br>ID za DDV: ${FIRMA.ddv}</div>
+  </div>`;
+}
+function printDoc(html){
+  const pa = document.getElementById('printArea');
+  pa.innerHTML = html;
+  document.body.classList.add('printing');
+  const cleanup = ()=>{ document.body.classList.remove('printing'); window.removeEventListener('afterprint', cleanup); };
+  window.addEventListener('afterprint', cleanup);
+  window.print();
+}
+/* ═══════════════ NAROČILA ═══════════════ */
+const NAR_STATUS = {caka:['čaka na plan','b-amber'], planirano:['v planu','b-blue'], izvedeno:['izvedeno','b-green']};
+function renderNarocila(){
+  let html = `<tr><th>Naročnik</th><th>Lokacija / naslov</th><th>Zmes</th><th class="num">Deb.</th><th class="num">m²</th><th class="num">≈ ton</th><th>Opombe</th><th>Status</th><th></th></tr>`;
+  narocila.forEach(n=>{
+    const [lbl,cls] = NAR_STATUS[n.status];
+    html += `<tr>
+      <td><b>${esc(n.narocnik)}</b>${n.telefon?'<br><small style="color:var(--muted)">📞 '+esc(n.telefon)+'</small>':''}</td>
+      <td>${esc(n.naslov)}</td>
+      <td>${esc(n.zmes)}</td>
+      <td class="num">${n.deb} cm</td>
+      <td class="num"><b>${n.m2.toLocaleString('sl-SI')}</b></td>
+      <td class="num" title="preračun: 2,4 t/m³ vgrajenega asfalta">${n.deb&&n.m2?(n.m2*n.deb/100*2.4).toLocaleString('sl-SI',{maximumFractionDigits:1}):'—'}</td>
+      <td style="max-width:220px">${esc(n.opombe)||'<span style="color:var(--faint)">—</span>'}</td>
+      <td><span class="badge ${cls}">${lbl}</span></td>
+      <td style="white-space:nowrap">
+        ${n.status==='caka'?`<button class="btn small accent" onclick="openVPlan(${n.id})">→ V plan</button>`:''}
+        <button class="btn small ghost" onclick="openNarociloModal(${n.id})">✏️</button>
+      </td></tr>`;
+  });
+  const sumT = narocila.filter(n=>n.status==='caka'&&n.deb&&n.m2).reduce((a,n)=>a+n.m2*n.deb/100*2.4,0);
+  html += `<tr><td colspan="9" style="font-size:12px;color:var(--muted)">Preračun tonaže: 2,4 t/m³ vgrajenega asfalta (≈ 24 kg/m² na cm). V čakalni vrsti skupaj ≈ <b>${sumT.toLocaleString('sl-SI',{maximumFractionDigits:0})} t</b> asfalta — točne gostote po zmeseh vneseva v šifrant s podatki vaše proizvodnje.</td></tr>`;
+  document.getElementById('narocilaTable').innerHTML = html;
+}
+function openNarociloModal(id){
+  const n = id ? narocila.find(x=>x.id===id) : {narocnik:'',naslov:'',telefon:'',zmes:ZMESI[0],deb:6,m2:'',opombe:''};
+  const body = `<div class="fgrid">
+    <div class="field"><label>Naročnik</label><input id="n_narocnik" value="${esc(n.narocnik)}"></div>
+    <div class="field"><label>Telefon</label><input id="n_telefon" value="${esc(n.telefon)}"></div>
+    <div class="field full"><label>Lokacija / naslov</label><input id="n_naslov" value="${esc(n.naslov)}"></div>
+    <div class="field"><label>Asfaltna zmes</label><select id="n_zmes">${ZMESI.map(z=>`<option ${n.zmes===z?'selected':''}>${z}</option>`).join('')}</select></div>
+    <div class="field"><label>Debelina (cm)</label><input type="number" id="n_deb" value="${n.deb}"></div>
+    <div class="field"><label>Površina (m²)</label><input type="number" id="n_m2" value="${n.m2}"></div>
+    <div class="field"><label>Opombe</label><input id="n_opombe" value="${esc(n.opombe)}"></div>
+  </div>`;
+  const foot = `<button class="btn" onclick="closeModal()">Prekliči</button>
+    <button class="btn primary" onclick="saveNarocilo(${id||'null'})">${id?'Shrani':'Dodaj naročilo'}</button>`;
+  openModal(id?'Uredi naročilo':'Novo naročilo', body, foot);
+}
+function saveNarocilo(id){
+  const v = f => document.getElementById('n_'+f).value.trim();
+  const data = {narocnik:v('narocnik'), telefon:v('telefon'), naslov:v('naslov'), zmes:v('zmes'),
+    deb:Number(v('deb'))||0, m2:Number(v('m2'))||0, opombe:v('opombe')};
+  if(!data.narocnik){ alert('Vpiši naročnika.'); return; }
+  if(id){ Object.assign(narocila.find(x=>x.id===id), data); addLog('uredil/a naročilo "'+data.narocnik+'"'); }
+  else { data.id = ++seq.nar; data.status='caka'; narocila.push(data); addLog('dodal/a naročilo "'+data.narocnik+' — '+data.m2+' m²"'); }
+  closeModal(); renderAll();
+}
+function openVPlan(id){
+  const n = narocila.find(x=>x.id===id);
+  const body = `<p style="margin-bottom:14px;font-size:13.5px">Naročilo <b>${esc(n.narocnik)}</b> — ${esc(n.naslov)} (${n.m2.toLocaleString('sl-SI')} m², ${esc(n.zmes)}, ${n.deb} cm) uvrsti v plan dela:</p>
+    <div class="fgrid">
+      <div class="field"><label>Datum izvedbe</label><input type="date" id="vp_datum" value="${iso(addDays(mondayOf(weekOffset+1),0))}"></div>
+      <div class="field"><label>Ekipa</label><select id="vp_ekipa"><option value="">— izberi —</option>${EKIPE.map(e=>`<option>${e}</option>`).join('')}</select></div>
+    </div>`;
+  const foot = `<button class="btn" onclick="closeModal()">Prekliči</button>
+    <button class="btn primary" onclick="potrdiVPlan(${id})">Uvrsti v plan</button>`;
+  openModal('Naročilo → plan dela', body, foot);
+}
+function potrdiVPlan(id){
+  const n = narocila.find(x=>x.id===id);
+  const datum = document.getElementById('vp_datum').value;
+  const ekipa = document.getElementById('vp_ekipa').value;
+  plan.push({id:++seq.plan, datum, narocnik:n.narocnik, telefon:n.telefon, lokacija:n.naslov,
+    priprava:'', ekipa, m2:n.m2, opis:n.m2+' m² '+n.zmes+', '+n.deb+' cm'+(n.opombe?' — '+n.opombe:'')});
+  n.status='planirano';
+  addLog('uvrstil/a naročilo "'+n.narocnik+'" v plan — '+dayName(datum)+' '+fmtDshort(datum)+(ekipa?' ('+ekipa+')':''));
+  closeModal(); showTab('plan'); loadWeather();
+}
+
+/* ═══════════════ OGLEDI ═══════════════ */
+const OGL_STATUS = {dogovorjen:['dogovorjen','b-blue'], opravljen:['opravljen','b-green']};
+function renderOgledi(){
+  const list = [...ogledi].sort((a,b)=>a.datum.localeCompare(b.datum));
+  let html = `<tr><th>Datum</th><th>Stranka</th><th>Lokacija</th><th>Komercialist</th><th>Opombe / izmere</th><th>Status</th><th></th></tr>`;
+  list.forEach(o=>{
+    const [lbl,cls] = OGL_STATUS[o.status];
+    html += `<tr>
+      <td style="white-space:nowrap"><b>${dayName(o.datum)} ${fmtDshort(o.datum)}</b>${o.ura?'<br><small style="color:var(--muted)">ob '+o.ura+'</small>':''}</td>
+      <td><b>${esc(o.stranka)}</b>${o.telefon?'<br><small style="color:var(--muted)">📞 '+esc(o.telefon)+'</small>':''}</td>
+      <td>📍 ${esc(o.lokacija)}</td>
+      <td><span class="skrbnik-chip"><span class="avatar">${o.komercialist[0]}</span> ${o.komercialist}</span></td>
+      <td style="max-width:240px">${esc(o.opombe)||'<span style="color:var(--faint)">—</span>'}</td>
+      <td><span class="badge ${cls}">${lbl}</span></td>
+      <td style="white-space:nowrap">
+        ${o.status==='dogovorjen'?`<button class="btn small" onclick="ogledOpravljen(${o.id})">✓ Opravljen</button>`:''}
+        ${o.status==='opravljen'?`<button class="btn small accent" onclick="ogledVPonudbo(${o.id})">→ Ponudba</button>`:''}
+        <button class="btn small ghost" onclick="openOgledModal(${o.id})">✏️</button>
+      </td></tr>`;
+  });
+  document.getElementById('oglediTable').innerHTML = html;
+}
+function openOgledModal(id){
+  const o = id ? ogledi.find(x=>x.id===id) : {datum:iso(addDays(new Date(),1)), ura:'', stranka:'', telefon:'', lokacija:'', komercialist:currentUser.name, opombe:''};
+  const body = `<div class="fgrid">
+    <div class="field"><label>Datum ogleda</label><input type="date" id="o_datum" value="${o.datum}"></div>
+    <div class="field"><label>Ura</label><input id="o_ura" value="${esc(o.ura)}" placeholder="npr. 9:00"></div>
+    <div class="field"><label>Stranka</label><input id="o_stranka" value="${esc(o.stranka)}"></div>
+    <div class="field"><label>Telefon</label><input id="o_telefon" value="${esc(o.telefon)}"></div>
+    <div class="field full"><label>Lokacija</label><input id="o_lokacija" value="${esc(o.lokacija)}"></div>
+    <div class="field"><label>Komercialist</label><select id="o_kom">${USERS.filter(u=>u.id!=='dir').map(u=>`<option ${o.komercialist===u.name?'selected':''}>${u.name}</option>`).join('')}</select></div>
+    <div class="field full"><label>Opombe / izmere</label><textarea id="o_opombe" rows="2">${esc(o.opombe)}</textarea></div>
+  </div>`;
+  const foot = `<button class="btn" onclick="closeModal()">Prekliči</button>
+    <button class="btn primary" onclick="saveOgled(${id||'null'})">${id?'Shrani':'Dodaj ogled'}</button>`;
+  openModal(id?'Uredi ogled':'Nov ogled terena', body, foot);
+}
+function saveOgled(id){
+  const v = f => document.getElementById('o_'+f).value.trim();
+  const data = {datum:document.getElementById('o_datum').value, ura:v('ura'), stranka:v('stranka'),
+    telefon:v('telefon'), lokacija:v('lokacija'), komercialist:document.getElementById('o_kom').value, opombe:v('opombe')};
+  if(!data.stranka){ alert('Vpiši stranko.'); return; }
+  if(id){ Object.assign(ogledi.find(x=>x.id===id), data); addLog('uredil/a ogled pri "'+data.stranka+'"'); }
+  else { data.id=++seq.ogl; data.status='dogovorjen'; ogledi.push(data);
+    addLog('dogovoril/a ogled pri "'+data.stranka+'" — '+dayName(data.datum)+' '+fmtDshort(data.datum)); }
+  closeModal(); renderAll();
+}
+function ogledOpravljen(id){
+  const o = ogledi.find(x=>x.id===id);
+  o.status='opravljen';
+  addLog('označil/a ogled pri "'+o.stranka+'" kot opravljen');
+  renderAll();
+}
+function ogledVPonudbo(id){
+  const o = ogledi.find(x=>x.id===id);
+  showTab('ponudbe');
+  openPonudbaModal(null, {naziv:o.stranka, naslov:o.lokacija, tel:o.telefon, opombe:o.opombe?('Iz ogleda ('+fmtD(o.datum)+'): '+o.opombe):''});
+}
+
+/* ═══════════════ PONUDBE ═══════════════ */
+const PON_STATUS = {
+  novo:['NOVO POVPRAŠEVANJE','b-red'], prevzeto:['v pripravi','b-blue'],
+  poslana:['poslana','b-amber'], potrjena:['POTRJENA','b-green'], zavrnjena:['zavrnjena','b-gray']
+};
+function ponSums(p){
+  const neto = p.postavke.reduce((a,x)=>a+x.kolicina*x.cena,0);
+  const ddv = neto*DDV_MODES[p.ddv].rate;
+  return {neto, ddv, skupaj:neto+ddv};
+}
+function renderPonudbe(){
+  const ord = {novo:0, prevzeto:1, poslana:2, potrjena:3, zavrnjena:4};
+  const list = [...ponudbe].sort((a,b)=>ord[a.status]-ord[b.status] || b.st.localeCompare(a.st));
+  document.getElementById('ponGrid').innerHTML = list.map(p=>{
+    const [lbl,cls] = PON_STATUS[p.status];
+    const s = ponSums(p);
+    let actions = '';
+    if(p.status==='novo') actions += `<button class="btn small accent" onclick="prevzemi(${p.id})">✋ Prevzemi</button>`;
+    if(['prevzeto'].includes(p.status)) actions += `<button class="btn small" onclick="openPonudbaModal(${p.id})">✏️ Uredi</button>
+      <button class="btn small" onclick="ponPdf(${p.id})">📄 PDF</button>
+      <button class="btn small primary" onclick="setPonStatus(${p.id},'poslana')">✉️ Poslana</button>`;
+    if(p.status==='poslana') actions += `<button class="btn small" onclick="ponPdf(${p.id})">📄 PDF</button>
+      <button class="btn small" style="color:var(--green)" onclick="setPonStatus(${p.id},'potrjena')">✓ Potrjena</button>
+      <button class="btn small danger" onclick="setPonStatus(${p.id},'zavrnjena')">✗ Zavrnjena</button>`;
+    if(p.status==='potrjena') actions += `<button class="btn small" onclick="ponPdf(${p.id})">📄 PDF</button>
+      <button class="btn small accent" onclick="ponVNarocilo(${p.id})">→ V naročila</button>`;
+    if(p.status==='zavrnjena') actions += `<button class="btn small ghost" onclick="ponPdf(${p.id})">📄 PDF</button>`;
+    return `<div class="card pon-card">
+      <div class="pon-top">
+        <div style="flex:1">
+          <div class="pon-num">${p.st} · ${fmtD(p.datum)}</div>
+          <div class="pon-stranka">${esc(p.stranka.naziv)}</div>
+          <div class="pon-meta">${esc(p.stranka.naslov)}</div>
+        </div>
+        <span class="badge ${cls}">${lbl}</span>
+      </div>
+      <div class="pon-val">${fmtEUR(s.skupaj)} <small>· ${fmtEUR(s.neto)} brez DDV · ${DDV_MODES[p.ddv].label}</small></div>
+      <div>${p.skrbnik
+        ? `<span class="skrbnik-chip"><span class="avatar">${p.skrbnik[0]}</span> skrbnik: ${p.skrbnik}</span>`
+        : `<span class="warn-nihce">⚠️ še nihče ni prevzel — stranka čaka!</span>`}</div>
+      <div class="pon-actions">${actions}</div>
+    </div>`;
+  }).join('');
+}
+function prevzemi(id){
+  const p = ponudbe.find(x=>x.id===id);
+  p.skrbnik = currentUser.name; p.status='prevzeto';
+  addLog('prevzel/a povpraševanje '+p.st+' ('+p.stranka.naziv+') — ostali komercialisti to vidijo');
+  renderAll();
+}
+function setPonStatus(id, st){
+  const p = ponudbe.find(x=>x.id===id);
+  p.status = st;
+  const glagol = {poslana:'poslal/a', potrjena:'označil/a kot POTRJENO', zavrnjena:'označil/a kot zavrnjeno'}[st];
+  addLog(glagol+' ponudbo '+p.st+' ('+p.stranka.naziv+')');
+  renderAll();
+}
+function ponVNarocilo(id){
+  const p = ponudbe.find(x=>x.id===id);
+  const glavna = p.postavke.find(x=>x.enota==='m²') || p.postavke[0];
+  narocila.push({id:++seq.nar, narocnik:p.stranka.naziv, naslov:p.stranka.naslov, telefon:p.stranka.tel,
+    zmes:'', deb:'', m2:glavna.enota==='m²'?glavna.kolicina:0,
+    opombe:'iz ponudbe '+p.st+(p.rok?' · rok: '+p.rok:''), status:'caka'});
+  addLog('ustvaril/a naročilo iz potrjene ponudbe '+p.st+' ('+p.stranka.naziv+')');
+  showTab('narocila');
+}
+/* ── graditelj ponudbe ── */
+let editPostavke = [];
+function openPonudbaModal(id, prefill){
+  const pf = prefill||{};
+  const p = id ? ponudbe.find(x=>x.id===id)
+    : {st:'P-2026-0'+(seq.pon+1), datum:iso(new Date()), status:'prevzeto', skrbnik:currentUser.name, ddv:'22',
+       stranka:{naziv:pf.naziv||'', naslov:pf.naslov||'', email:'', tel:pf.tel||''}, rok:'', veljavnost:30, opombe:pf.opombe||'',
+       postavke:[{opis:'', kolicina:0, enota:'m²', cena:0}]};
+  editPostavke = p.postavke.map(x=>({...x}));
+  const body = `
+    <div class="fgrid">
+      <div class="field"><label>Stranka (naziv / ime)</label><input id="p_naziv" value="${esc(p.stranka.naziv)}"></div>
+      <div class="field"><label>Telefon</label><input id="p_tel" value="${esc(p.stranka.tel)}"></div>
+      <div class="field full"><label>Naslov</label><input id="p_naslov" value="${esc(p.stranka.naslov)}"></div>
+      <div class="field"><label>E-pošta</label><input id="p_email" value="${esc(p.stranka.email)}"></div>
+      <div class="field"><label>Obračun DDV</label><select id="p_ddv">
+        ${Object.entries(DDV_MODES).map(([k,m])=>`<option value="${k}" ${p.ddv===k?'selected':''}>${m.label}</option>`).join('')}
+      </select><div class="hint">za pravne osebe v gradbeništvu praviloma 76.a člen — preveri z računovodstvom</div></div>
+      <div class="field"><label>Predviden rok izvedbe</label><input id="p_rok" value="${esc(p.rok)}" placeholder="npr. avgust 2026"></div>
+      <div class="field"><label>Veljavnost ponudbe (dni)</label><input type="number" id="p_velj" value="${p.veljavnost}"></div>
+      <div class="field full"><label>Opombe / plačilni pogoji</label><textarea id="p_opombe" rows="2">${esc(p.opombe)}</textarea></div>
+    </div>
+    <div style="margin-top:16px"><label style="font-size:12px;font-weight:700">Postavke</label>
+      <table class="postavke" id="postTable"></table>
+      <button class="btn small ghost" style="margin-top:6px" onclick="addPostavka()">+ dodaj postavko</button>
+      <datalist id="zmesiList">${ZMESI.map(z=>`<option value="Asfaltiranje — ${z}, deb.  cm">`).join('')}
+        <option value="Pobrizg z bitumensko emulzijo"><option value="Priprava terena z izravnavo in valjanjem">
+        <option value="Prevoz asfaltne zmesi"><option value="Rezanje in odstranitev obstoječega asfalta"></datalist>
+      <div class="sums" id="ponSumBox"></div>
+    </div>`;
+  const foot = `<button class="btn" onclick="closeModal()">Prekliči</button>
+    ${id?`<button class="btn" onclick="savePonudba(${id},true)">💾 Shrani + PDF</button>`:''}
+    <button class="btn primary" onclick="savePonudba(${id||'null'})">${id?'Shrani ponudbo':'Ustvari ponudbo'}</button>`;
+  openModal((id?'Uredi ponudbo '+p.st:'Nova ponudba '+p.st), body, foot, true);
+  renderPostavke();
+}
+function renderPostavke(){
+  const t = document.getElementById('postTable'); if(!t) return;
+  let html = '<tr><th>Opis</th><th class="w-kol">Količina</th><th class="w-eno">Enota</th><th class="w-cena">Cena/enoto (€)</th><th class="num w-zn">Znesek</th><th style="width:30px"></th></tr>';
+  editPostavke.forEach((x,i)=>{
+    html += `<tr>
+      <td><input list="zmesiList" value="${esc(x.opis)}" oninput="updPostavka(${i},'opis',this.value)"></td>
+      <td class="num"><input type="number" value="${x.kolicina}" oninput="updPostavka(${i},'kolicina',this.value)"></td>
+      <td><select onchange="updPostavka(${i},'enota',this.value)">${['m²','m','kpl','h','t'].map(e=>`<option ${x.enota===e?'selected':''}>${e}</option>`).join('')}</select></td>
+      <td class="num"><input type="number" step="0.01" value="${x.cena}" oninput="updPostavka(${i},'cena',this.value)"></td>
+      <td class="num" style="font-variant-numeric:tabular-nums;white-space:nowrap">${fmtEUR(x.kolicina*x.cena)}</td>
+      <td><button class="btn small ghost danger" onclick="delPostavka(${i})">×</button></td></tr>`;
+  });
+  t.innerHTML = html;
+  const ddv = document.getElementById('p_ddv').value;
+  const neto = editPostavke.reduce((a,x)=>a+x.kolicina*x.cena,0);
+  const dz = neto*DDV_MODES[ddv].rate;
+  document.getElementById('ponSumBox').innerHTML = `
+    <div class="srow"><span>Skupaj brez DDV</span><b>${fmtEUR(neto)}</b></div>
+    <div class="srow"><span>${ddv==='76a'?'DDV (76.a člen — obrnjena obveznost)':'DDV '+(ddv==='95'?'9,5 %':'22 %')}</span><b>${fmtEUR(dz)}</b></div>
+    <div class="srow total"><span>ZA PLAČILO</span><span>${fmtEUR(neto+dz)}</span></div>`;
+}
+function updPostavka(i, f, val){
+  editPostavke[i][f] = (f==='kolicina'||f==='cena') ? (Number(val)||0) : val;
+  if(f==='kolicina'||f==='cena'||f==='enota') renderPostavke();
+  else { const ddvSel=document.getElementById('p_ddv'); if(ddvSel) refreshSumsOnly(); }
+}
+function refreshSumsOnly(){
+  const ddv = document.getElementById('p_ddv').value;
+  const neto = editPostavke.reduce((a,x)=>a+x.kolicina*x.cena,0);
+  const dz = neto*DDV_MODES[ddv].rate;
+  document.getElementById('ponSumBox').innerHTML = `
+    <div class="srow"><span>Skupaj brez DDV</span><b>${fmtEUR(neto)}</b></div>
+    <div class="srow"><span>${ddv==='76a'?'DDV (76.a člen — obrnjena obveznost)':'DDV '+(ddv==='95'?'9,5 %':'22 %')}</span><b>${fmtEUR(dz)}</b></div>
+    <div class="srow total"><span>ZA PLAČILO</span><span>${fmtEUR(neto+dz)}</span></div>`;
+}
+function addPostavka(){ editPostavke.push({opis:'', kolicina:0, enota:'m²', cena:0}); renderPostavke(); }
+function delPostavka(i){ editPostavke.splice(i,1); renderPostavke(); }
+function savePonudba(id, pdf){
+  const v = f => document.getElementById('p_'+f).value;
+  const data = {
+    stranka:{naziv:v('naziv').trim(), naslov:v('naslov').trim(), email:v('email').trim(), tel:v('tel').trim()},
+    ddv:v('ddv'), rok:v('rok').trim(), veljavnost:Number(v('velj'))||30, opombe:v('opombe').trim(),
+    postavke:editPostavke.filter(x=>x.opis)
+  };
+  if(!data.stranka.naziv){ alert('Vpiši stranko.'); return; }
+  let p;
+  if(id){ p = ponudbe.find(x=>x.id===id); Object.assign(p, data); addLog('uredil/a ponudbo '+p.st+' ('+data.stranka.naziv+')'); }
+  else {
+    seq.pon++;
+    p = {id:Date.now(), st:'P-2026-0'+seq.pon, datum:iso(new Date()), status:'prevzeto', skrbnik:currentUser.name, ...data};
+    ponudbe.push(p);
+    addLog('ustvaril/a ponudbo '+p.st+' za '+data.stranka.naziv+' ('+fmtEUR(ponSums(p).skupaj)+')');
+  }
+  closeModal(); renderAll();
+  if(pdf) ponPdf(p.id);
+}
+function ponPdf(id){
+  const p = ponudbe.find(x=>x.id===id);
+  const s = ponSums(p);
+  const velja = addDays(fromIso(p.datum), p.veljavnost);
+  const clause = DDV_MODES[p.ddv].doc;
+  printDoc(`<div class="doc">${docHead()}
+    <h1>PONUDBA št. ${p.st}</h1>
+    <div class="doc-meta">Datum: ${fmtD(p.datum)} · Velja do: ${velja.getDate()}. ${velja.getMonth()+1}. ${velja.getFullYear()} · Pripravil/a: ${p.skrbnik||currentUser.name}</div>
+    <div class="kupec"><div class="k-label">Naročnik</div>
+      <div class="k-name">${esc(p.stranka.naziv)}</div>
+      ${esc(p.stranka.naslov)}${p.stranka.tel?'<br>Tel: '+esc(p.stranka.tel):''}${p.stranka.email?'<br>'+esc(p.stranka.email):''}
+    </div>
+    <table class="dt"><tr><th style="width:34px">#</th><th>Opis</th><th class="num" style="text-align:right">Količina</th><th>Enota</th><th style="text-align:right">Cena/enoto</th><th style="text-align:right">Znesek</th></tr>
+    ${p.postavke.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.opis)}</td><td style="text-align:right">${x.kolicina.toLocaleString('sl-SI')}</td><td>${x.enota}</td><td style="text-align:right">${fmtEUR(x.cena)}</td><td style="text-align:right">${fmtEUR(x.kolicina*x.cena)}</td></tr>`).join('')}
+    </table>
+    <div class="dsums">
+      <div class="srow"><span>Skupaj brez DDV</span><b>${fmtEUR(s.neto)}</b></div>
+      <div class="srow"><span>${p.ddv==='76a'?'DDV (obrnjena obveznost)':'DDV '+(p.ddv==='95'?'9,5 %':'22 %')}</span><b>${fmtEUR(s.ddv)}</b></div>
+      <div class="srow total"><span>ZA PLAČILO</span><span>${fmtEUR(s.skupaj)}</span></div>
+    </div>
+    ${clause?`<div class="clause">${clause}</div>`:''}
+    <div class="doc-notes">
+      ${p.rok?`<b>Predviden rok izvedbe:</b> ${esc(p.rok)}<br>`:''}
+      ${p.opombe?`<b>Opombe:</b> ${esc(p.opombe)}<br>`:''}
+      V ceno je vključen brezplačen ogled lokacije in strokovno svetovanje o pripravi terena.
+    </div>
+    <div class="sig">
+      <div class="sline">žig in podpis naročnika</div>
+      <div class="sline">${FIRMA.naziv}</div>
+    </div>
+    <div class="doc-foot">${FIRMA.naziv} · ${FIRMA.naslov}, ${FIRMA.posta} · ${FIRMA.tel} · ${FIRMA.email} · TRR: ${FIRMA.trr}</div>
+  </div>`);
+  addLog('odprl/a PDF predogled ponudbe '+p.st);
+}
+
+/* ═══════════════ PREGLED ═══════════════ */
+function renderPregled(){
+  const mon = mondayOf(0);
+  const wk = [...Array(7)].map((_,i)=>iso(addDays(mon,i)));
+  const wkJobs = plan.filter(j=>wk.includes(j.datum));
+  const wkM2 = wkJobs.reduce((a,j)=>a+(j.m2||0),0);
+  const cakajo = narocila.filter(n=>n.status==='caka');
+  const cakaM2 = cakajo.reduce((a,n)=>a+(n.m2||0),0);
+  const odprte = ponudbe.filter(p=>['novo','prevzeto','poslana'].includes(p.status));
+  const neprevzete = ponudbe.filter(p=>p.status==='novo').length;
+  const potrjene = ponudbe.filter(p=>p.status==='potrjena');
+  const potrVred = potrjene.reduce((a,p)=>a+ponSums(p).neto,0);
+  document.getElementById('tiles').innerHTML = `
+    <div class="card tile"><div class="t-label">Ta teden v planu</div><div class="t-value">${wkJobs.length} del</div><div class="t-sub">${wkM2.toLocaleString('sl-SI')} m² skupaj</div></div>
+    <div class="card tile"><div class="t-label">Naročila čakajo</div><div class="t-value">${cakajo.length}</div><div class="t-sub">${cakaM2.toLocaleString('sl-SI')} m² za uvrstiti v plan</div></div>
+    <div class="card tile"><div class="t-label">Odprte ponudbe</div><div class="t-value">${odprte.length}</div><div class="t-sub">${neprevzete? '⚠️ '+neprevzete+' še brez skrbnika':'vse prevzete'}</div></div>
+    <div class="card tile"><div class="t-label">Potrjene ponudbe</div><div class="t-value">${fmtEUR(potrVred)}</div><div class="t-sub">${potrjene.length} ponudb · brez DDV</div></div>`;
+  /* m² po dnevih */
+  const sun = addDays(mon,6);
+  document.getElementById('chartWeekSub').textContent = 'teden '+mon.getDate()+'. '+(mon.getMonth()+1)+'. – '+sun.getDate()+'. '+(sun.getMonth()+1)+'. '+sun.getFullYear();
+  const perDay = wk.slice(0,6).map(d=>({d, m2:plan.filter(j=>j.datum===d).reduce((a,j)=>a+(j.m2||0),0)}));
+  const maxM2 = Math.max(...perDay.map(x=>x.m2), 1);
+  document.getElementById('chartM2').innerHTML = perDay.map(x=>`
+    <div class="barrow" title="${dayName(x.d)}: ${x.m2.toLocaleString('sl-SI')} m²">
+      <span class="bl">${dayName(x.d)} ${fmtDshort(x.d)}</span>
+      <span class="btrack"><span class="bfill" style="width:${(x.m2/maxM2*78).toFixed(1)}%"></span>
+      <span class="bval">${x.m2?x.m2.toLocaleString('sl-SI')+' m²':'—'}</span></span>
+    </div>`).join('');
+  /* ponudbe po statusu */
+  const stKeys = ['novo','prevzeto','poslana','potrjena','zavrnjena'];
+  const counts = stKeys.map(k=>({k, n:ponudbe.filter(p=>p.status===k).length}));
+  const maxC = Math.max(...counts.map(x=>x.n),1);
+  document.getElementById('chartPon').innerHTML = counts.map(x=>`
+    <div class="barrow" title="${PON_STATUS[x.k][0]}: ${x.n}">
+      <span class="bl">${PON_STATUS[x.k][0].toLowerCase()}</span>
+      <span class="btrack"><span class="bfill" style="width:${(x.n/maxC*78).toFixed(1)}%"></span>
+      <span class="bval">${x.n||'—'}</span></span>
+    </div>`).join('');
+}
+
+/* ═══════════════ ZGODOVINA ═══════════════ */
+function renderLog(){
+  document.getElementById('logList').innerHTML = logs.map(l=>`
+    <div class="log-item"><span class="log-ts">${fmtTs(l.ts)}</span><span class="log-user">${l.user}</span><span class="log-text">${esc(l.text)}</span></div>`).join('');
+}
+
+/* ═══════════════ INIT ═══════════════ */
+document.getElementById('userSel').innerHTML = USERS.map(u=>`<option value="${u.id}">${u.name}</option>`).join('');
+renderAll();
+loadWeather();
+
+</script>
+</body>
+</html>
